@@ -1,0 +1,48 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Minimal connector role for testing the CloudFormation Git / stack-creation flow.
+
+Parameters:
+  TrustedPrincipalArn:
+    Type: String
+    Description: AWS principal ARN allowed to assume this role.
+
+  ExternalId:
+    Type: String
+    Description: External ID required when assuming this role.
+
+  RoleName:
+    Type: String
+    Default: EdgeOptimizeCloudFrontConnectorRole
+    Description: IAM role name to create in this AWS account.
+
+Resources:
+  ConnectorRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref RoleName
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Ref TrustedPrincipalArn
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      Policies:
+        # Minimal, read-only — this template is public and only proves the Git/stack
+        # flow works. It grants a single harmless read permission, nothing else.
+        - PolicyName: ReadOnlyTest
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: SingleReadPermission
+                Effect: Allow
+                Action: cloudfront:ListDistributions
+                Resource: '*'
+
+Outputs:
+  RoleArn:
+    Description: Role ARN of the created role.
+    Value: !GetAtt ConnectorRole.Arn
